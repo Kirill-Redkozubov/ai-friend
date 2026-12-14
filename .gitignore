@@ -1,0 +1,25 @@
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Backend
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
