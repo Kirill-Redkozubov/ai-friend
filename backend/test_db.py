@@ -1,24 +1,30 @@
 import asyncio
 
-from app.crud import save_memory, get_memories
+from app.crud import save_mood, get_current_mood
 from app.database import engine, session_factory
+from app.enums import Mood
 
 
 async def main():
     try:
         async with session_factory() as session:
-            await save_memory(session, "user_name", "Миша")
-            await save_memory(session, "user_age", "25")
-            await save_memory(session, "user_location", "Таиланд")
+            await save_mood(
+                session,
+                Mood.HAPPY,
+                "Аня нашла зал для выставки",
+            )
 
-            memories = await get_memories(session)
-            print("До обновления:", memories)
+            await save_mood(
+                session,
+                Mood.SAD,
+                "Выставку перенесли на месяц",
+            )
 
-            await save_memory(session, "user_name", "Кирилл")
-            await save_memory(session, "user_location", "Москва")
+            current_mood = await get_current_mood(session)
 
-            memories = await get_memories(session)
-            print("После обновления:", memories)
+            if current_mood:
+                print(current_mood.mood)
+                print(current_mood.reason)
 
     finally:
         await engine.dispose()
