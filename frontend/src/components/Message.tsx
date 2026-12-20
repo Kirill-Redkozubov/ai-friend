@@ -1,19 +1,29 @@
+import NewsCard from "./NewsCard";
+import type { ChatMessage } from "../types";
+
 type MessageProps = {
-  text: string;
-  role: "user" | "assistant";
+  message: ChatMessage;
+  bubbleColor: string;
 };
 
-function Message({ text, role }: MessageProps) {
-  const isUser = role === "user";
+function Message({ message, bubbleColor }: MessageProps) {
+  const isUser = message.role === "user";
 
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`max-w-[75%] rounded-2xl px-4 py-3 ${
-          isUser ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-900"
-        }`}
-      >
-        {text}
+      <div className="flex max-w-[85%] flex-col gap-2 md:max-w-[75%]">
+        <div
+          className={`rounded-3xl px-5 py-3 text-base leading-relaxed whitespace-normal wrap-anywhere transition-colors duration-500 md:text-lg ${
+            isUser ? "bg-[#292929] text-white" : "text-neutral-900"
+          }`}
+          style={{
+            backgroundColor: isUser ? undefined : bubbleColor,
+          }}
+        >
+          {message.text}
+        </div>
+
+        {message.news && <NewsCard news={message.news} />}
       </div>
     </div>
   );

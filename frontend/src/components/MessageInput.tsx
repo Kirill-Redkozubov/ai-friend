@@ -1,41 +1,51 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
+import { ArrowRight } from "lucide-react";
 
 type MessageInputProps = {
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<void>;
+  disabled: boolean;
 };
 
-function MessageInput({ onSend }: MessageInputProps) {
+function MessageInput({ onSend, disabled }: MessageInputProps) {
   const [text, setText] = useState("");
+
+  const trimmedText = text.trim();
+  const canSend = !disabled && trimmedText.length > 0;
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!text.trim()) return;
+    if (!canSend) return;
 
-    onSend(text.trim());
+    onSend(trimmedText);
     setText("");
   }
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex gap-3 border-t border-gray-200 bg-white p-4"
+      className="flex items-center gap-3 p-3 md:p-6"
     >
       <input
         type="text"
-        placeholder="Написать Лизе..."
+        placeholder="Напишите Лизе..."
+        aria-label="Сообщение Лизе"
         value={text}
+        maxLength={4000}
         onChange={(event) => setText(event.target.value)}
-        className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-violet-500"
+        className="h-14 min-w-0 flex-1 rounded-full border border-black/15 bg-white/40 px-5 text-base text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 focus:border-[#81233D]/60 md:text-lg"
       />
 
       <button
         type="submit"
-        disabled={!text.trim()}
-        className="rounded-xl bg-violet-600 px-5 py-3 text-white hover:bg-violet-700 disabled:opacity-50"
+        disabled={!canSend}
+        aria-label="Отправить сообщение"
+        className="flex h-14 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#81233D] px-5 font-medium text-white transition-colors hover:bg-[#681B31] disabled:cursor-not-allowed disabled:opacity-60 md:px-6 md:text-lg"
       >
-        Отправить
+        <span className="hidden md:inline">Отправить</span>
+
+        <ArrowRight size={22} />
       </button>
     </form>
   );
