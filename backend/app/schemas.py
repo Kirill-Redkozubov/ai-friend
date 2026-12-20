@@ -1,7 +1,17 @@
-from datetime import datetime
+from datetime import datetime, date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.enums import Mood
+
+
+class NewsItem(BaseModel):
+    title: str
+    summary: str
+    link: str
+    image: str | None = None
+    published: datetime
 
 
 class MessageCreate(BaseModel):
@@ -16,4 +26,36 @@ class MessageResponse(BaseModel):
     id: int
     role: Literal["user", "assistant"]
     text: str = Field(validation_alias="content")
+    news: NewsItem | None = None
     created_at: datetime
+
+
+class MoodResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    mood: Mood = Mood.CALM
+    reason: str = "Обычный день"
+
+
+class ChatResponse(BaseModel):
+    message: MessageResponse
+    mood: MoodResponse
+
+
+class LifeEvent(BaseModel):
+    description: str
+    event_date: date
+
+
+class LifeResponse(BaseModel):
+    events: list[LifeEvent]
+    mood: MoodResponse | None = None
+    message: str | None = None
+    news_id: int | None = None
+
+
+class Preferences(BaseModel):
+    response_length: Literal["short", "normal", "long"] = "normal"
+    initiative: Literal["low", "medium", "high"] = "medium"
+    allow_profanity: bool = True
+    allow_emoji: bool = True

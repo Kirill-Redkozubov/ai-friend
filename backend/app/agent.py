@@ -8,12 +8,19 @@ from pydantic_ai.messages import (
     UserPromptPart,
     TextPart,
 )
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Annotated
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from app import crud
 from app.config import settings
-from app.prompts import SYSTEM_PROMPT
+from app.prompts import SYSTEM_PROMPT, get_preferences_prompt
 from app.models import Message
+from app.enums import Mood
+from app.news import get_news
+from app.schemas import Preferences
 
 
 provider = OpenAICompatibleProvider(
@@ -32,6 +39,59 @@ agent = Agent(
     instructions=SYSTEM_PROMPT,
     deps_type=AsyncSession,
 )
+
+@agent.tool_plain
+async def get_city_news() -> list[dict]:
+    """
+    Получи последние новости Санкт-Петербурга.
+    Используй, когда собеседник интересуется новостями
+    или когда хочешь сама обсудить интересную новость.
+
+    Не придумывай факты и подробности новостей.
+    Выбирай наиболее интересные и уместные темы
+    с учётом интересов собеседника.
+    """
+
+    news = await get_news()
+
+    return [
+        {
+            "title": item.title,
+            "summary": item.summary,
+            "published": item.published.isoformat(),
+        }
+        for item in news
+    ]
+
+@agent.tool(sequential=True)
+async def change_mood(
+    ctx: RunContext[AsyncSession],
+    mood: Mood,
+    reason: Annotated[str, Field(min_length=1, max_length=255)],
+) -> str:
+    """
+    Управляй своим эмоциональным состоянием в зависимости
+    от разговора и событий собственной жизни.
+
+    Примеры причин для изменения настроения:
+    - happy: хорошие новости, комплименты, приятные события.
+    - sad: плохие новости, разочарование, переживания.
+    - angry: оскорбления, грубость, несправедливость.
+    - calm: примирение, извинения, разрешение конфликта.
+
+    Даже одно сообщение может изменить твоё настроение.
+    Вызывай инструмент до формирования ответа,
+    если эмоциональная реакция изменила твоё настроение.
+
+    Не вызывай, если настроение осталось прежним.
+    Причину сформулируй кратко, от третьего лица.
+    """
+
+    await crud.save_mood(ctx.deps, mood, reason)
+    print(f'mood been changed to {mood.value}')
+
+    return f"Настроение изменено на {mood.value}"
+
 
 # sequential запрещает выполнять тул паралельно, только последовательно
 @agent.tool(sequential=True)
@@ -60,10 +120,57 @@ async def save_memory(
 
 
 @agent.instructions
-async def get_memory(ctx: RunContext[AsyncSession]) -> str:
+async def get_context(ctx: RunContext[AsyncSession]) -> str:
     memories = await crud.get_memories(ctx.deps)
+    mood = await crud.get_current_mood(ctx.deps)
+    now = datetime.now(ZoneInfo("Europe/Moscow"))
+    preferences = await crud.get_preferences(ctx.deps)
 
-    return f"Известные факты о пользователе: {memories}"
+    events = await crud.get_events(ctx.deps, limit=3)
+
+    events_text = "\n".join(
+        f"{event.event_date}: {event.description}"
+        for event in events
+    )
+
+    return f"""
+    Что ты знаешь о собеседнике: {memories}
+
+    Твоё настроение: {mood.mood if mood else Mood.CALM.value}
+    Причина: {mood.reason if mood else "Обычный день"}
+    Текущая дата и время: {now:%d.%m.%Y %H:%M}
+    Последние события твоей жизни:
+    {events_text or "Пока нет событий"}
+    {get_preferences_prompt(preferences)}
+    """
+
+@agent.tool(sequential=True)
+async def update_preferences(
+    ctx: RunContext[AsyncSession],
+    preferences: Preferences,
+) -> str:
+    """
+    Измени настройки общения, если собеседник выразил
+    устойчивое предпочтение относительно твоего стиля общения.
+
+    response_length — длина ответов.
+    initiative — степень инициативности.
+    allow_profanity — использование мата.
+    allow_emoji — использование эмодзи.
+
+    Передавай только те параметры, которые нужно изменить.
+    Не меняй настройки из-за разовой просьбы или шутки.
+    """
+
+    current = await crud.get_preferences(ctx.deps)
+
+    changes = preferences.model_dump(exclude_unset=True)
+
+    updated = current.model_copy(update=changes)
+
+    await crud.save_preferences(ctx.deps, updated)
+
+    return "Настройки общения обновлены"
 
 
 # преобразование сообщений из бд в список понятный pydantic_ai
@@ -87,7 +194,7 @@ def build_history(messages: list[Message]) -> list[ModelMessage]:
 
     return history
 
-# достаем последние 20 сообщений из бд, преобразуем в list[pydantic_ai обьектов] и передаем их агенту
+# передаем историю и запрос пользователя агенту и получаем ответ
 async def chat(session: AsyncSession, text: str) -> Message:
     messages = await crud.get_messages(session, limit=20)
 
