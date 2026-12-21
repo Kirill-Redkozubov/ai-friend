@@ -5,6 +5,8 @@ annotated-types==0.8.0
 anthropic==2.18.0
 anyio==4.16.0
 argcomplete==3.8.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
 asyncio==4.0.0
 asyncpg==0.32.0
 attrs==26.1.0
@@ -75,6 +77,7 @@ packaging==26.4
 platformdirs==4.14.9
 prompt_toolkit==3.0.53
 protobuf==7.36.2
+pwdlib==0.4.2
 py-key-value-aio==0.5.0
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
