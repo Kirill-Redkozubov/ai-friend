@@ -59,3 +59,20 @@ class Preferences(BaseModel):
     initiative: Literal["low", "medium", "high"] = "medium"
     allow_profanity: bool = True
     allow_emoji: bool = True
+
+
+class UserCredentials(BaseModel):
+    username: str = Field(
+        min_length=3,
+        max_length=50,
+        pattern=r"^[a-zA-Z0-9_]+$",
+    )
+    password: str = Field(min_length=8, max_length=15)
+
+
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    messages_used: int
+
+    model_config = ConfigDict(from_attributes=True)

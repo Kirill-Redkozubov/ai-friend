@@ -15,9 +15,11 @@ from app.schemas import (
     Preferences,
 )
 from app.life_agent import resume_chat
+from app.auth import router as auth_router
 
 
 app = FastAPI(title="AI Friend")
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,

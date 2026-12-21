@@ -1,9 +1,9 @@
 from sqlalchemy import select, func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from datetime import datetime, UTC
+from datetime import datetime, UTC, timedelta
 
-from app.models import Message, Memory, MoodHistory, Event, AppState
+from app.models import Message, Memory, MoodHistory, Event, AppState, User, UserSession
 from app.enums import Mood
 from app.schemas import LifeEvent, Preferences, NewsItem
 
@@ -180,3 +180,63 @@ async def save_preferences(
     await session.commit()
 
     return preferences if preferences else Preferences()
+
+# авторизэйшон
+async def get_user_by_username(
+    session: AsyncSession,
+    username: str,
+) -> User | None:
+    stmt = select(User).where(User.username == username.lower())
+
+    return await session.scalar(stmt)
+
+async def create_user(
+    session: AsyncSession,
+    username: str,
+    password_hash: str,
+) -> User | None:
+    stmt = (
+        insert(User)
+        .values(
+            username=username.lower(),
+            password_hash=password_hash,
+        )
+        .on_conflict_do_nothing(
+            index_elements=[User.username]
+        )
+        .returning(User)
+    )
+
+    return await session.scalar(stmt)
+
+# сессия куки
+async def create_session(
+    session: AsyncSession,
+    user_id: int,
+    token_hash: str,
+) -> UserSession:
+    user_session = UserSession(
+        user_id=user_id,
+        token_hash=token_hash,
+        expires_at=datetime.now(UTC) + timedelta(days=30),
+    )
+
+    session.add(user_session)
+
+    return user_session
+
+# получить юзера по токену из куки
+async def get_user_by_session(
+    session: AsyncSession,
+    token_hash: str,
+) -> User | None:
+    stmt = (
+        select(User)
+        .join(UserSession)
+        .where(
+            UserSession.token_hash == token_hash,
+            UserSession.expires_at > datetime.now(UTC),
+        )
+    )
+
+    return await session.scalar(stmt)
