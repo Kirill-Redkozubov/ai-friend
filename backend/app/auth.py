@@ -9,11 +9,39 @@ from app.security import (
     hash_password,
     generate_session_token,
     hash_token,
+    verify_password,
 )
 from app.models import User
 
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+
+DUMMY_HASH = hash_password("dummy-password-for-verification")
+
+
+async def start_session(
+    session: AsyncSession,
+    user_id: int,
+    response: Response,
+) -> None:
+    token = generate_session_token()
+
+    await crud.create_session(
+        session,
+        user_id,
+        hash_token(token),
+    )
+
+    await session.commit()
+
+    response.set_cookie(
+        key="session_token",
+        value=token,
+        max_age=60 * 60 * 24 * 30,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+    )
 
 
 @router.post("/register", response_model=UserResponse, status_code=201)
@@ -38,24 +66,7 @@ async def register(
             detail="Логин уже занят",
         )
 
-    token = generate_session_token()
-
-    await crud.create_session(
-        session,
-        user.id,
-        hash_token(token),
-    )
-
-    await session.commit()
-    # оптравляем браузеру токен с загаловком Set-Cookie
-    response.set_cookie(
-        key="session_token",
-        value=token,
-        max_age=60 * 60 * 24 * 30,
-        httponly=True,
-        secure=False,
-        samesite="lax",
-    )
+    await start_session(session, user.id, response)
 
     return user
 
@@ -89,3 +100,48 @@ async def get_me(
     user: User = Depends(get_current_user),
 ):
     return user
+
+
+@router.post("/login", response_model=UserResponse)
+async def login(
+    credentials: UserCredentials,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+):
+    user = await crud.get_user_by_username(
+        session,
+        credentials.username,
+    )
+
+    password_hash = user.password_hash if user else DUMMY_HASH
+
+    valid_password = await run_in_threadpool(
+        verify_password,
+        credentials.password,
+        password_hash,
+    )
+
+    if user is None or not valid_password:
+        raise HTTPException(
+            status_code=401,
+            detail="Неверный логин или пароль",
+        )
+
+    await start_session(session, user.id, response)
+
+    return user
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    response: Response,
+    session_token: str | None = Cookie(default=None),
+    session: AsyncSession = Depends(get_session),
+):
+    if session_token:
+        await crud.delete_session(
+            session,
+            hash_token(session_token),
+        )
+
+    response.delete_cookie(key="session_token")

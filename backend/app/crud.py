@@ -1,4 +1,4 @@
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, UTC, timedelta
@@ -240,3 +240,15 @@ async def get_user_by_session(
     )
 
     return await session.scalar(stmt)
+
+
+async def delete_session(
+    session: AsyncSession,
+    token_hash: str,
+) -> None:
+    stmt = delete(UserSession).where(
+        UserSession.token_hash == token_hash
+    )
+
+    await session.execute(stmt)
+    await session.commit()
