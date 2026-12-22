@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from dataclasses import dataclass
 
 from app import crud
 from app.config import settings
@@ -34,10 +35,15 @@ model = OpenAIChatModel(
     provider=provider,
 )
 
+@dataclass
+class AgentDeps:
+    session: AsyncSession
+    user_id: int
+
 agent = Agent(
     model=model,
     instructions=SYSTEM_PROMPT,
-    deps_type=AsyncSession,
+    deps_type=AgentDeps,
 )
 
 @agent.tool_plain
@@ -65,7 +71,7 @@ async def get_city_news() -> list[dict]:
 
 @agent.tool(sequential=True)
 async def change_mood(
-    ctx: RunContext[AsyncSession],
+    ctx: RunContext[AgentDeps],
     mood: Mood,
     reason: Annotated[str, Field(min_length=1, max_length=255)],
 ) -> str:
@@ -87,7 +93,12 @@ async def change_mood(
     Причину сформулируй кратко, от третьего лица.
     """
 
-    await crud.save_mood(ctx.deps, mood, reason)
+    await crud.save_mood(
+        ctx.deps.session,
+        ctx.deps.user_id,
+        mood,
+        reason,
+    )
     print(f'mood been changed to {mood.value}')
 
     return f"Настроение изменено на {mood.value}"
@@ -96,7 +107,7 @@ async def change_mood(
 # sequential запрещает выполнять тул паралельно, только последовательно
 @agent.tool(sequential=True)
 async def save_memory(
-    ctx: RunContext[AsyncSession],
+    ctx: RunContext[AgentDeps],
     key: str,
     value: str,
 ) -> str:
@@ -114,19 +125,27 @@ async def save_memory(
     - Не сохраняй временные события и планы.
     """
 
-    await crud.save_memory(ctx.deps, key, value)
+    await crud.save_memory(
+        ctx.deps.session,
+        ctx.deps.user_id,
+        key,
+        value,
+    )
 
     return "Факт успешно сохранён"
 
 
 @agent.instructions
-async def get_context(ctx: RunContext[AsyncSession]) -> str:
-    memories = await crud.get_memories(ctx.deps)
-    mood = await crud.get_current_mood(ctx.deps)
-    now = datetime.now(ZoneInfo("Europe/Moscow"))
-    preferences = await crud.get_preferences(ctx.deps)
+async def get_context(ctx: RunContext[AgentDeps]) -> str:
+    session = ctx.deps.session
+    user_id = ctx.deps.user_id
 
-    events = await crud.get_events(ctx.deps, limit=3)
+    memories = await crud.get_memories(session, user_id)
+    mood = await crud.get_current_mood(session, user_id)
+    preferences = await crud.get_preferences(session, user_id)
+    events = await crud.get_events(session, limit=3)
+
+    now = datetime.now(ZoneInfo("Europe/Moscow"))
 
     events_text = "\n".join(
         f"{event.event_date}: {event.description}"
@@ -146,7 +165,7 @@ async def get_context(ctx: RunContext[AsyncSession]) -> str:
 
 @agent.tool(sequential=True)
 async def update_preferences(
-    ctx: RunContext[AsyncSession],
+    ctx: RunContext[AgentDeps],
     preferences: Preferences,
 ) -> str:
     """
@@ -162,13 +181,16 @@ async def update_preferences(
     Не меняй настройки из-за разовой просьбы или шутки.
     """
 
-    current = await crud.get_preferences(ctx.deps)
+    session = ctx.deps.session
+    user_id = ctx.deps.user_id
+
+    current = await crud.get_preferences(session, user_id)
 
     changes = preferences.model_dump(exclude_unset=True)
 
     updated = current.model_copy(update=changes)
 
-    await crud.save_preferences(ctx.deps, updated)
+    await crud.save_preferences(session, user_id, updated)
 
     return "Настройки общения обновлены"
 
@@ -195,25 +217,31 @@ def build_history(messages: list[Message]) -> list[ModelMessage]:
     return history
 
 # передаем историю и запрос пользователя агенту и получаем ответ
-async def chat(session: AsyncSession, text: str) -> Message:
-    messages = await crud.get_messages(session, limit=20)
+async def chat(
+    session: AsyncSession,
+    user_id: int,
+    text: str,
+) -> Message:
+    messages = await crud.get_messages(session, user_id, limit=20)
 
     history = build_history(messages)
 
     await crud.save_message(
         session,
+        user_id,
         role="user",
         content=text,
     )
 
     result = await agent.run(
         text,
-        deps=session,
+        deps=AgentDeps(session=session, user_id=user_id),
         message_history=history,
     )
 
     response = await crud.save_message(
         session,
+        user_id,
         role="assistant",
         content=result.output,
     )

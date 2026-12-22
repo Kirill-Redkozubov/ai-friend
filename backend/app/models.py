@@ -65,10 +65,6 @@ class Event(Base):
     __tablename__ = "events"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", name="fk_events_user_id", ondelete="CASCADE"),
-        index=True,
-    )
     description: Mapped[str] = mapped_column(Text)
     event_date: Mapped[date]
 
@@ -76,22 +72,10 @@ class Event(Base):
 class AppState(Base):
     __tablename__ = "app_state"
 
-    __table_args__ = (
-        UniqueConstraint("user_id", name="uq_app_state_user_id"),
-    )
-
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", name="fk_app_state_user_id", ondelete="CASCADE"),
-    )
-
-    last_visit_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_simulation_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
-    preferences: Mapped[dict | None] = mapped_column(
-        JSONB(none_as_null=True)
+        DateTime(timezone=True),
     )
 
 
@@ -102,12 +86,15 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(50), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     messages_used: Mapped[int] = mapped_column(server_default="0")
+    preferences: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True),
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
     )
 
-
+# токен куки пользователя
 class UserSession(Base):
     __tablename__ = "sessions"
 
@@ -121,4 +108,19 @@ class UserSession(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+    )
+
+
+class News(Base):
+    __tablename__ = "news"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text)
+    link: Mapped[str] = mapped_column(Text, unique=True)
+    image: Mapped[str | None] = mapped_column(Text)
+
+    published: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
     )
