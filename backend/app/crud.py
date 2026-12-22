@@ -337,3 +337,16 @@ async def delete_session(
 
     await session.execute(stmt)
     await session.commit()
+
+# проверка на нового пользователя
+async def has_messages(
+    session: AsyncSession,
+    user_id: int,
+) -> bool:
+    query = select(
+        select(Message.id)
+        .where(Message.user_id == user_id)
+        .exists()
+    )
+
+    return bool(await session.scalar(query))
