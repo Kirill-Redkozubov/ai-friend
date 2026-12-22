@@ -10,6 +10,7 @@ from app.models import (
     Event,
     AppState,
     User,
+    UserSession,
     News,
 )
 from app.enums import Mood
@@ -161,7 +162,11 @@ async def get_events(
 
 # получение даты последней симуляции
 async def get_app_state(session: AsyncSession) -> AppState:
-    query = select(AppState).where(AppState.id == 1)
+    query = (
+        select(AppState)
+        .where(AppState.id == 1)
+        .with_for_update()
+    )
 
     return (await session.scalars(query)).one()
 
@@ -170,11 +175,13 @@ async def get_shared_news_links(
     session: AsyncSession,
     user_id: int,
 ) -> set[str]:
+    link = Message.news["link"].astext
+
     stmt = (
-        select(Message.news["link"].astext)
+        select(link)
         .where(
             Message.user_id == user_id,
-            Message.news.is_not(None),
+            link.is_not(None),
         )
     )
 

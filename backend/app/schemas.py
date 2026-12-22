@@ -49,9 +49,6 @@ class LifeEvent(BaseModel):
 
 class LifeResponse(BaseModel):
     events: list[LifeEvent]
-    mood: MoodResponse | None = None
-    message: str | None = None
-    news_id: int | None = None
 
 
 class Preferences(BaseModel):
