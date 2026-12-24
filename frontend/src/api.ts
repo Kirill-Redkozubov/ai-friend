@@ -3,12 +3,22 @@ import type {
   ChatResponse,
   MoodResponse,
   Preferences,
+  User,
+  UserCredentials,
 } from "./types";
 
-const API_URL = "http://10.151.16.167:8001";
+// const API_URL = "http://10.151.16.167:8001";
+const API_URL = `http://${window.location.hostname}:8001`;
+
+function apiFetch(path: string, options: RequestInit = {}) {
+  return fetch(`${API_URL}${path}`, {
+    ...options,
+    credentials: "include",
+  });
+}
 
 export async function getMessages(): Promise<ChatMessage[]> {
-  const response = await fetch(`${API_URL}/messages`);
+  const response = await apiFetch("/messages");
 
   if (!response.ok) {
     throw new Error("Не удалось загрузить историю сообщений");
@@ -18,7 +28,7 @@ export async function getMessages(): Promise<ChatMessage[]> {
 }
 
 export async function sendMessage(text: string): Promise<ChatResponse> {
-  const response = await fetch(`${API_URL}/chat`, {
+  const response = await apiFetch("/chat", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -34,7 +44,7 @@ export async function sendMessage(text: string): Promise<ChatResponse> {
 }
 
 export async function getMood(): Promise<MoodResponse> {
-  const response = await fetch(`${API_URL}/mood`);
+  const response = await apiFetch("/mood");
 
   if (!response.ok) {
     throw new Error("Не удалось загрузить настроение");
@@ -44,7 +54,7 @@ export async function getMood(): Promise<MoodResponse> {
 }
 
 export async function resumeChat(): Promise<ChatMessage | null> {
-  const response = await fetch(`${API_URL}/chat/resume`, {
+  const response = await apiFetch("/chat/resume", {
     method: "POST",
   });
 
@@ -56,7 +66,7 @@ export async function resumeChat(): Promise<ChatMessage | null> {
 }
 
 export async function getPreferences(): Promise<Preferences> {
-  const response = await fetch(`${API_URL}/preferences`);
+  const response = await apiFetch("/preferences");
 
   if (!response.ok) {
     throw new Error("Не удалось загрузить настройки");
@@ -68,7 +78,7 @@ export async function getPreferences(): Promise<Preferences> {
 export async function updatePreferences(
   preferences: Preferences | null,
 ): Promise<Preferences> {
-  const response = await fetch(`${API_URL}/preferences`, {
+  const response = await apiFetch("/preferences", {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -81,4 +91,76 @@ export async function updatePreferences(
   }
 
   return response.json();
+}
+
+export async function getMe(): Promise<User | null> {
+  const response = await apiFetch("/auth/me");
+
+  if (response.status === 401) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error("Не удалось проверить авторизацию");
+  }
+
+  return response.json();
+}
+
+export async function register(credentials: UserCredentials): Promise<User> {
+  const response = await apiFetch("/auth/register", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(credentials),
+  });
+
+  if (response.status === 409) {
+    throw new Error("Логин уже занят");
+  }
+
+  if (response.status === 422) {
+    throw new Error("Проверьте формат логина и пароля");
+  }
+
+  if (!response.ok) {
+    throw new Error("Не удалось создать аккаунт");
+  }
+
+  return response.json();
+}
+
+export async function login(credentials: UserCredentials): Promise<User> {
+  const response = await apiFetch("/auth/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(credentials),
+  });
+
+  if (response.status === 401) {
+    throw new Error("Неверный логин или пароль");
+  }
+
+  if (response.status === 422) {
+    throw new Error("Проверьте формат логина и пароля");
+  }
+
+  if (!response.ok) {
+    throw new Error("Не удалось войти в аккаунт");
+  }
+
+  return response.json();
+}
+
+export async function logout(): Promise<void> {
+  const response = await apiFetch("/auth/logout", {
+    method: "POST",
+  });
+
+  if (!response.ok) {
+    throw new Error("Не удалось выйти из аккаунта");
+  }
 }

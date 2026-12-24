@@ -1,145 +1,87 @@
+import { useEffect, useState } from "react";
+import AuthForm from "./components/AuthForm";
 import CharacterPanel from "./components/CharacterPanel";
-import Chat from "./components/Chat";
-import MessageInput from "./components/MessageInput";
-import SettingsModal from "./components/SettingsModal";
-import { useState, useEffect } from "react";
-import { SlidersHorizontal } from "lucide-react";
-import { getMessages, getMood, sendMessage, resumeChat } from "./api";
-import type { ChatMessage, MoodResponse } from "./types";
+import ChatPage from "./components/ChatPage";
+import { getMe } from "./api";
+import type { User } from "./types";
 import { moods } from "./moods";
 
 function App() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isTyping, setIsTyping] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mood, setMood] = useState<MoodResponse>({
-    mood: "calm",
-    reason: "",
-  });
-  const theme = moods[mood.mood];
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadData() {
+    async function checkAuth() {
       try {
-        const [messages, mood] = await Promise.all([getMessages(), getMood()]);
-
-        if (cancelled) return;
-
-        setMessages(messages);
-        setMood(mood);
-        setIsLoading(false);
-      } catch (error) {
-        console.error(error);
+        const currentUser = await getMe();
 
         if (!cancelled) {
-          setError("Не удалось загрузить данные чата");
-          setIsLoading(false);
+          setUser(currentUser);
         }
-
-        return;
-      }
-
-      try {
-        setIsTyping(true);
-
-        const message = await resumeChat();
-
-        if (cancelled) return;
-
-        if (message) {
-          setMessages((prev) => [...prev, message]);
-        }
-
-        const updatedMood = await getMood();
-
+      } catch {
         if (!cancelled) {
-          setMood(updatedMood);
-        }
-      } catch (error) {
-        console.error(error);
-
-        if (!cancelled) {
-          setError("Не удалось обновить состояние Лизы");
+          setError("Не удалось подключиться к серверу");
         }
       } finally {
         if (!cancelled) {
-          setIsTyping(false);
+          setIsLoading(false);
         }
       }
     }
 
-    loadData();
+    checkAuth();
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  async function handleSendMessage(text: string) {
-    const userMessage: ChatMessage = {
-      id: Date.now(),
-      text,
-      role: "user",
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setIsTyping(true);
-    setError(null);
-
-    try {
-      const response = await sendMessage(text);
-
-      setMessages((prev) => [...prev, response.message]);
-      setMood(response.mood);
-    } catch (error) {
-      console.error(error);
-      setError("Не удалось получить ответ от Лизы");
-    } finally {
-      setIsTyping(false);
-    }
+  if (isLoading) {
+    return (
+      <div
+        className="flex h-dvh items-center justify-center text-neutral-500"
+        style={{ backgroundColor: moods.calm.background }}
+      >
+        Загрузка...
+      </div>
+    );
   }
 
-  return (
-    <div
-      className="flex h-dvh flex-col gap-2 p-2 transition-colors duration-500 md:flex-row"
-      style={{ backgroundColor: theme.background }}
-    >
-      <CharacterPanel mood={mood.mood} reason={mood.reason} />
+  if (error) {
+    return (
+      <div
+        className="flex h-dvh flex-col items-center justify-center gap-4"
+        style={{ backgroundColor: moods.calm.background }}
+      >
+        <p className="text-neutral-700">{error}</p>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex justify-end px-3 pt-2">
-          <button
-            onClick={() => setIsSettingsOpen(true)}
-            aria-label="Настройки общения"
-            className="flex size-12 cursor-pointer items-center justify-center rounded-xl bg-[#802039] text-white transition-colors hover:bg-[#68192e]"
-          >
-            <SlidersHorizontal size={26} strokeWidth={1.8} />
-          </button>
-        </div>
-
-        {isSettingsOpen && (
-          <SettingsModal onClose={() => setIsSettingsOpen(false)} />
-        )}
-
-        <Chat
-          messages={messages}
-          isLoading={isLoading}
-          isTyping={isTyping}
-          error={error}
-          bubbleColor={theme.bubble}
-        />
-
-        <MessageInput
-          onSend={handleSendMessage}
-          disabled={isTyping || isLoading}
-        />
+        <button
+          onClick={() => window.location.reload()}
+          className="cursor-pointer rounded-2xl bg-[#802039] px-5 py-3 text-white hover:bg-[#68192e]"
+        >
+          Попробовать снова
+        </button>
       </div>
-    </div>
-  );
+    );
+  }
+
+  if (!user) {
+    return (
+      <div
+        className="flex h-dvh flex-col gap-2 p-2 md:flex-row"
+        style={{ backgroundColor: moods.calm.background }}
+      >
+        <CharacterPanel mood="calm" reason="Давай знакомиться" />
+
+        <AuthForm onSuccess={setUser} />
+      </div>
+    );
+  }
+
+  return <ChatPage user={user} onLogout={() => setUser(null)} />;
 }
 
 export default App;
