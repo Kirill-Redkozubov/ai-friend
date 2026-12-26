@@ -14,6 +14,7 @@ from typing import Annotated
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from dataclasses import dataclass
+from openai import AsyncOpenAI
 
 from app import crud
 from app.config import settings
@@ -27,10 +28,16 @@ from app.enums import Mood
 from app.schemas import Preferences, NewsItem
 
 
-provider = OpenAICompatibleProvider(
-    "proxyapi",
+client = AsyncOpenAI(
     base_url="https://api.proxyapi.ru/v1",
     api_key=settings.PROXY_API_KEY,
+    max_retries=2,
+    timeout=20.0,
+)
+
+provider = OpenAICompatibleProvider(
+    "proxyapi",
+    openai_client=client,
 )
 
 model = OpenAIChatModel(
