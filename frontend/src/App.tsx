@@ -14,6 +14,13 @@ function App() {
   useEffect(() => {
     let cancelled = false;
 
+    function handleUnauthorized() {
+      setUser(null);
+      setError("Не удалось подключиться к серверу");
+    }
+
+    window.addEventListener("unauthorized", handleUnauthorized);
+
     async function checkAuth() {
       try {
         const currentUser = await getMe();
@@ -36,6 +43,7 @@ function App() {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("unauthorized", handleUnauthorized);
     };
   }, []);
 

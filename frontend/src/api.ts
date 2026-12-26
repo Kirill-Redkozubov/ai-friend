@@ -10,11 +10,17 @@ import type {
 // const API_URL = "http://10.151.16.167:8001";
 const API_URL = `http://${window.location.hostname}:8001`;
 
-function apiFetch(path: string, options: RequestInit = {}) {
-  return fetch(`${API_URL}${path}`, {
+async function apiFetch(path: string, options: RequestInit = {}) {
+  const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
   });
+
+  if (response.status === 401 && !path.startsWith("/auth/")) {
+    window.dispatchEvent(new Event("unauthorized"));
+  }
+
+  return response;
 }
 
 export async function getMessages(): Promise<ChatMessage[]> {

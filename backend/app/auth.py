@@ -26,6 +26,8 @@ async def start_session(
 ) -> None:
     token = generate_session_token()
 
+    await crud.delete_expired_sessions(session)
+
     await crud.create_session(
         session,
         user_id,

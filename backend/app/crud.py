@@ -338,6 +338,15 @@ async def delete_session(
     await session.execute(stmt)
     await session.commit()
 
+async def delete_expired_sessions(
+    session: AsyncSession,
+) -> None:
+    stmt = delete(UserSession).where(
+        UserSession.expires_at <= datetime.now(UTC)
+    )
+
+    await session.execute(stmt)
+
 # проверка на нового пользователя
 async def has_messages(
     session: AsyncSession,
