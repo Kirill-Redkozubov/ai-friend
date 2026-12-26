@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { X, RotateCcw, MessageSquare, Smile } from "lucide-react";
-import { getPreferences, updatePreferences } from "../api";
+import {
+  X,
+  RotateCcw,
+  MessageSquare,
+  Smile,
+  LogOut,
+  UserRound,
+} from "lucide-react";
+
+import { getPreferences, updatePreferences, logout } from "../api";
 import type { Preferences } from "../types";
 import Toggle from "./Toggle";
 import SegmentedControl from "./SegmentedControl";
@@ -18,15 +26,18 @@ const initiatives = [
 ] as const;
 
 type SettingsModalProps = {
+  username: string;
   onClose: () => void;
+  onLogout: () => void;
 };
 
-function SettingsModal({ onClose }: SettingsModalProps) {
+function SettingsModal({ username, onClose, onLogout }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [preferences, setPreferences] = useState<Preferences | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -81,6 +92,20 @@ function SettingsModal({ onClose }: SettingsModalProps) {
     }
   }
 
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setError(null);
+
+    try {
+      await logout();
+      onLogout();
+    } catch {
+      setError("Не удалось выйти из аккаунта");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -107,7 +132,7 @@ function SettingsModal({ onClose }: SettingsModalProps) {
       {!preferences && !error && <p>Загрузка...</p>}
 
       {preferences && (
-        <fieldset disabled={isSaving} className="space-y-5">
+        <fieldset disabled={isSaving || isLoggingOut} className="space-y-5">
           <SegmentedControl
             label="Длина ответов"
             options={responseLengths}
@@ -176,6 +201,22 @@ function SettingsModal({ onClose }: SettingsModalProps) {
           </div>
         </fieldset>
       )}
+
+      <div className="mt-5 flex items-center justify-between gap-4 border-t border-black/10 pt-5">
+        <div className="flex min-w-0 items-center gap-2 text-neutral-600">
+          <UserRound size={20} className="shrink-0" />
+          <span className="truncate">{username}</span>
+        </div>
+
+        <button
+          onClick={handleLogout}
+          disabled={isLoggingOut || isSaving}
+          className="flex shrink-0 cursor-pointer items-center gap-2 text-[#802039] transition-colors hover:text-[#68192e] disabled:opacity-50"
+        >
+          <LogOut size={20} />
+          {isLoggingOut ? "Выход..." : "Выйти"}
+        </button>
+      </div>
     </dialog>
   );
 }

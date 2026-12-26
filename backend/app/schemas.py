@@ -17,7 +17,7 @@ class NewsItem(BaseModel):
 class MessageCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    text: str = Field(min_length=1, max_length=4000)
+    text: str = Field(min_length=1, max_length=200)
 
 
 class MessageResponse(BaseModel):
@@ -49,9 +49,6 @@ class LifeEvent(BaseModel):
 
 class LifeResponse(BaseModel):
     events: list[LifeEvent]
-    mood: MoodResponse | None = None
-    message: str | None = None
-    news_id: int | None = None
 
 
 class Preferences(BaseModel):
@@ -59,3 +56,20 @@ class Preferences(BaseModel):
     initiative: Literal["low", "medium", "high"] = "medium"
     allow_profanity: bool = True
     allow_emoji: bool = True
+
+
+class UserCredentials(BaseModel):
+    username: str = Field(
+        min_length=3,
+        max_length=50,
+        pattern=r"^[a-zA-Z0-9_]+$",
+    )
+    password: str = Field(min_length=8, max_length=15)
+
+
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    messages_used: int
+
+    model_config = ConfigDict(from_attributes=True)

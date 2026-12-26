@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from sqlalchemy import DateTime, String, Text, func
+from sqlalchemy import DateTime, String, Text, func, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -10,6 +10,10 @@ class Message(Base):
     __tablename__ = "messages"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", name="fk_messages_user_id", ondelete="CASCADE"),
+        index=True,
+    )
     role: Mapped[str] = mapped_column(String(20))
     content: Mapped[str] = mapped_column(Text)
     news: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
@@ -21,9 +25,16 @@ class Message(Base):
 
 class Memory(Base):
     __tablename__ = "memories"
+    __table_args__ = (
+        UniqueConstraint("user_id", "key", name="uq_memory_user_key"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    key: Mapped[str] = mapped_column(String(100), unique=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", name="fk_memories_user_id", ondelete="CASCADE"),
+        index=True,
+    )
+    key: Mapped[str] = mapped_column(String(100))
     value: Mapped[str] = mapped_column(Text)
 
     updated_at: Mapped[datetime] = mapped_column(
@@ -37,6 +48,10 @@ class MoodHistory(Base):
     __tablename__ = "mood_history"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", name="fk_mood_history_user_id", ondelete="CASCADE"),
+        index=True,
+    )
     mood: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str] = mapped_column(String(255))
 
@@ -58,10 +73,54 @@ class AppState(Base):
     __tablename__ = "app_state"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    last_visit_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
     last_simulation_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
+        DateTime(timezone=True),
     )
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    messages_used: Mapped[int] = mapped_column(server_default="0")
     preferences: Mapped[dict | None] = mapped_column(
-        JSONB(none_as_null=True)
+        JSONB(none_as_null=True),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+# токен куки пользователя
+class UserSession(Base):
+    __tablename__ = "sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+
+class News(Base):
+    __tablename__ = "news"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text)
+    link: Mapped[str] = mapped_column(Text, unique=True)
+    image: Mapped[str | None] = mapped_column(Text)
+
+    published: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
     )

@@ -1,23 +1,60 @@
 import asyncio
-from datetime import datetime, timedelta, UTC
+from time import perf_counter
 
-from app.database import session_factory, engine
-from app.life_agent import simulate_life
+from sqlalchemy import select, func
+
+from app import crud
+from app.database import session_factory
+from app.life_agent import update_life
+from app.models import Event, News, Message, MoodHistory
+
+
+async def print_state(session):
+    state = await crud.get_app_state(session)
+
+    print(f"Последняя симуляция: {state.last_simulation_at}")
+
+    for model in (Event, News, Message, MoodHistory):
+        count = await session.scalar(
+            select(func.count()).select_from(model)
+        )
+
+        print(f"{model.__tablename__}: {count}")
+
+    await session.commit()
 
 
 async def main():
-    since = datetime.now(UTC) - timedelta(days=2)
-
     async with session_factory() as session:
-        life, selected_news = await simulate_life(session, since)
+        print("\n--- До симуляции ---")
+        await print_state(session)
 
-        print(life.model_dump_json(indent=4))
+        print("\n--- Первый запуск ---")
 
-        if selected_news:
-            print("\nВыбранная новость:")
-            print(selected_news.model_dump_json(indent=4))
+        start = perf_counter()
 
-    await engine.dispose()
+        await update_life(session)
+
+        print(f"Время выполнения: {perf_counter() - start:.2f} сек.")
+
+        await print_state(session)
+
+        print("\n--- Последние события ---")
+
+        events = await crud.get_events(session, limit=5)
+
+        for event in events:
+            print(f"{event.event_date} — {event.description}")
+
+        print("\n--- Повторный запуск ---")
+
+        start = perf_counter()
+
+        await update_life(session)
+
+        print(f"Время выполнения: {perf_counter() - start:.2f} сек.")
+
+        await print_state(session)
 
 
 if __name__ == "__main__":

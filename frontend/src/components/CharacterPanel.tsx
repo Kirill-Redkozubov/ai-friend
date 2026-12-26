@@ -1,13 +1,14 @@
-import { MapPin } from "lucide-react";
+import { MapPin, SlidersHorizontal } from "lucide-react";
 import { moods } from "../moods";
 import type { Mood } from "../types";
 
 type CharacterPanelProps = {
   mood: Mood;
   reason: string;
+  onOpenSettings?: () => void;
 };
 
-function CharacterPanel({ mood, reason }: CharacterPanelProps) {
+function CharacterPanel({ mood, reason, onOpenSettings }: CharacterPanelProps) {
   const theme = moods[mood];
 
   return (
@@ -52,6 +53,16 @@ function CharacterPanel({ mood, reason }: CharacterPanelProps) {
           </p>
         </div>
       </div>
+
+      {onOpenSettings && (
+        <button
+          onClick={onOpenSettings}
+          aria-label="Настройки общения"
+          className="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-md transition-colors hover:bg-black/40 md:top-6 md:right-6"
+        >
+          <SlidersHorizontal size={21} strokeWidth={1.7} />
+        </button>
+      )}
     </aside>
   );
 }

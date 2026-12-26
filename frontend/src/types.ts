@@ -31,3 +31,14 @@ export type Preferences = {
   allow_profanity: boolean;
   allow_emoji: boolean;
 };
+
+export type User = {
+  id: number;
+  username: string;
+  messages_used: number;
+};
+
+export type UserCredentials = {
+  username: string;
+  password: string;
+};

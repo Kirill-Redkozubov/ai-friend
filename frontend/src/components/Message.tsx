@@ -13,7 +13,7 @@ function Message({ message, bubbleColor }: MessageProps) {
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div className="flex max-w-[85%] flex-col gap-2 md:max-w-[75%]">
         <div
-          className={`rounded-3xl px-5 py-3 text-base leading-relaxed whitespace-normal wrap-anywhere transition-colors duration-500 md:text-lg ${
+          className={`rounded-2xl px-4 py-2.5 text-base leading-normal whitespace-normal wrap-anywhere transition-colors duration-500 md:text-lg ${
             isUser ? "bg-[#292929] text-white" : "text-neutral-900"
           }`}
           style={{

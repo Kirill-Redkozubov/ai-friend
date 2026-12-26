@@ -32,7 +32,7 @@ function MessageInput({ onSend, disabled }: MessageInputProps) {
         placeholder="Напишите Лизе..."
         aria-label="Сообщение Лизе"
         value={text}
-        maxLength={4000}
+        maxLength={200}
         onChange={(event) => setText(event.target.value)}
         className="h-14 min-w-0 flex-1 rounded-full border border-black/15 bg-white/40 px-5 text-base text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 focus:border-[#81233D]/60 md:text-lg"
       />
