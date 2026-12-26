@@ -18,3 +18,14 @@ body {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+html {
+  font-size: 93.75%;
+}
+
+@media (max-width: 767px) {
+  input,
+  textarea {
+    font-size: 16px;
+  }
+}

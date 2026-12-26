@@ -3,7 +3,6 @@ import Chat from "./Chat";
 import MessageInput from "./MessageInput";
 import SettingsModal from "./SettingsModal";
 import { useState, useEffect } from "react";
-import { SlidersHorizontal } from "lucide-react";
 import { getMessages, getMood, sendMessage, resumeChat } from "../api";
 import type { ChatMessage, MoodResponse, User } from "../types";
 import { moods } from "../moods";
@@ -113,19 +112,13 @@ function ChatPage({ user, onLogout }: ChatPageProps) {
       className="flex h-dvh flex-col gap-2 p-2 transition-colors duration-500 md:flex-row"
       style={{ backgroundColor: theme.background }}
     >
-      <CharacterPanel mood={mood.mood} reason={mood.reason} />
+      <CharacterPanel
+        mood={mood.mood}
+        reason={mood.reason}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+      />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex justify-end px-3 pt-2">
-          <button
-            onClick={() => setIsSettingsOpen(true)}
-            aria-label="Настройки общения"
-            className="flex size-12 cursor-pointer items-center justify-center rounded-xl bg-[#802039] text-white transition-colors hover:bg-[#68192e]"
-          >
-            <SlidersHorizontal size={26} strokeWidth={1.8} />
-          </button>
-        </div>
-
         {isSettingsOpen && (
           <SettingsModal
             username={user.username}
