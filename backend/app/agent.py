@@ -29,7 +29,7 @@ from app.schemas import Preferences, NewsItem
 
 
 client = AsyncOpenAI(
-    base_url="https://api.proxyapi.ru/v1",
+    base_url=settings.BASE_URL,
     api_key=settings.PROXY_API_KEY,
     max_retries=2,
     timeout=20.0,
@@ -41,7 +41,7 @@ provider = OpenAICompatibleProvider(
 )
 
 model = OpenAIChatModel(
-    "deepseek/deepseek-v4.1-flash-1017",
+    settings.MODEL,
     provider=provider,
 )
 
