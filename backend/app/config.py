@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     POSTGRES_HOST: str = "127.0.0.1"
 
     PROXY_API_KEY: str
+    MODEL: str
+    BASE_URL: str
 
     model_config = SettingsConfigDict(
         env_file=(
