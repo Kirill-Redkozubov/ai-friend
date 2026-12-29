@@ -8,7 +8,9 @@ import type {
 } from "./types";
 
 // const API_URL = "http://10.151.16.167:8001";
-const API_URL = `http://${window.location.hostname}:8001`;
+const API_URL = import.meta.env.DEV
+  ? `http://${window.location.hostname}:8001`
+  : "/api";
 
 async function apiFetch(path: string, options: RequestInit = {}) {
   const response = await fetch(`${API_URL}${path}`, {
