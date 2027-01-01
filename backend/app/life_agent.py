@@ -1,17 +1,15 @@
 import json
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
-from pydantic_ai import Agent
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app import crud
 from app.agent import model
 from app.news import get_news
 from app.prompts import LIFE_PROMPT
 from app.schemas import LifeResponse, NewsItem
-
+from pydantic_ai import Agent
+from sqlalchemy.ext.asyncio import AsyncSession
 
 life_agent = Agent(
     model=model,
@@ -34,8 +32,7 @@ async def simulate_life(
     events = await crud.get_events(session)
 
     events_text = "\n".join(
-        f"{event.event_date}: {event.description}"
-        for event in events
+        f"{event.event_date}: {event.description}" for event in events
     )
 
     news_data = [
@@ -85,13 +82,9 @@ async def update_life(session: AsyncSession) -> None:
 
     life = await simulate_life(session, since, news)
 
-    await crud.save_events(
-        session, life.events, commit=False
-    )
+    await crud.save_events(session, life.events, commit=False)
 
-    await crud.save_news(
-        session, news, commit=False
-    )
+    await crud.save_news(session, news, commit=False)
 
     state.last_simulation_at = now
 

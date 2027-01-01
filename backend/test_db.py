@@ -1,6 +1,6 @@
 import asyncio
 
-from app.crud import save_mood, get_current_mood
+from app.crud import get_current_mood, save_mood
 from app.database import engine, session_factory
 from app.enums import Mood
 

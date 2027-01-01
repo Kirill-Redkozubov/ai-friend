@@ -1,32 +1,31 @@
-from pydantic_ai import Agent, RunContext
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
-    ModelResponse,
-    UserPromptPart,
-    TextPart,
-)
-from pydantic import Field
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Annotated
-from datetime import datetime
-from zoneinfo import ZoneInfo
 from dataclasses import dataclass
-from openai import AsyncOpenAI
+from datetime import datetime
+from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from app import crud
 from app.config import settings
+from app.enums import Mood
+from app.models import Message
 from app.prompts import (
     SYSTEM_PROMPT,
     WELCOME_PROMPT,
     get_preferences_prompt,
 )
-from app.models import Message
-from app.enums import Mood
-from app.schemas import Preferences, NewsItem
-
+from app.schemas import NewsItem, Preferences
+from openai import AsyncOpenAI
+from pydantic import Field
+from pydantic_ai import Agent, RunContext
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
+)
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
+from sqlalchemy.ext.asyncio import AsyncSession
 
 client = AsyncOpenAI(
     base_url=settings.BASE_URL,
@@ -45,17 +44,20 @@ model = OpenAIChatModel(
     provider=provider,
 )
 
+
 @dataclass
 class AgentDeps:
     session: AsyncSession
     user_id: int
     selected_news: NewsItem | None = None
 
+
 agent = Agent(
     model=model,
     instructions=SYSTEM_PROMPT,
     deps_type=AgentDeps,
 )
+
 
 @agent.tool(sequential=True)
 async def get_city_news(
@@ -98,6 +100,7 @@ async def get_city_news(
         "published": item.published.isoformat(),
     }
 
+
 @agent.tool(sequential=True)
 async def change_mood(
     ctx: RunContext[AgentDeps],
@@ -128,7 +131,7 @@ async def change_mood(
         mood,
         reason,
     )
-    print(f'mood been changed to {mood.value}')
+    print(f"mood been changed to {mood.value}")
 
     return f"Настроение изменено на {mood.value}"
 
@@ -177,8 +180,7 @@ async def get_context(ctx: RunContext[AgentDeps]) -> str:
     now = datetime.now(ZoneInfo("Europe/Moscow"))
 
     events_text = "\n".join(
-        f"{event.event_date}: {event.description}"
-        for event in events
+        f"{event.event_date}: {event.description}" for event in events
     )
 
     return f"""
@@ -191,6 +193,7 @@ async def get_context(ctx: RunContext[AgentDeps]) -> str:
     {events_text or "Пока нет событий"}
     {get_preferences_prompt(preferences)}
     """
+
 
 @agent.tool(sequential=True)
 async def update_preferences(
@@ -231,19 +234,14 @@ def build_history(messages: list[Message]) -> list[ModelMessage]:
     for message in messages:
         if message.role == "user":
             history.append(
-                ModelRequest(
-                    parts=[UserPromptPart(content=message.content)]
-                )
+                ModelRequest(parts=[UserPromptPart(content=message.content)])
             )
 
         elif message.role == "assistant":
-            history.append(
-                ModelResponse(
-                    parts=[TextPart(content=message.content)]
-                )
-            )
+            history.append(ModelResponse(parts=[TextPart(content=message.content)]))
 
     return history
+
 
 # передаем историю и запрос пользователя агенту и получаем ответ
 async def chat(

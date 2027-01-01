@@ -1,9 +1,8 @@
-from datetime import datetime, date
+from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
 from app.enums import Mood
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class NewsItem(BaseModel):

@@ -14,6 +14,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   backend:
     build: ./backend
@@ -31,14 +32,16 @@ services:
     command: >
       sh -c "alembic upgrade head &&
              exec uvicorn app.main:app --host 0.0.0.0 --port 8001"
+    restart: unless-stopped
 
   frontend:
     build: ./frontend
     image: ai-friend-frontend
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       - backend
+    restart: unless-stopped
 
 volumes:
   postgres_data:

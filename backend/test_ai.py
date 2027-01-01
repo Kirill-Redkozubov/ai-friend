@@ -1,8 +1,8 @@
 import asyncio
+import readline
 
 from app.agent import chat
 from app.database import engine, session_factory
-import readline
 
 
 async def main():
@@ -20,7 +20,6 @@ async def main():
                 response = await chat(session, user_message)
 
                 print(f"\nЛиза: {response.content}")
-
 
     finally:
         await engine.dispose()

@@ -1,18 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Cookie
-from fastapi.concurrency import run_in_threadpool
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app import crud
+from app.config import settings
 from app.database import get_session
+from app.models import User
 from app.schemas import UserCredentials, UserResponse
 from app.security import (
-    hash_password,
     generate_session_token,
+    hash_password,
     hash_token,
     verify_password,
 )
-from app.models import User
-
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -41,7 +40,7 @@ async def start_session(
         value=token,
         max_age=60 * 60 * 24 * 30,
         httponly=True,
-        secure=False,
+        secure=settings.COOKIE_SECURE,
         samesite="lax",
     )
 
@@ -52,9 +51,7 @@ async def register(
     response: Response,
     session: AsyncSession = Depends(get_session),
 ):
-    password_hash = await run_in_threadpool(
-        hash_password, credentials.password
-    )
+    password_hash = await run_in_threadpool(hash_password, credentials.password)
 
     user = await crud.create_user(
         session,
@@ -95,6 +92,7 @@ async def get_current_user(
         )
 
     return user
+
 
 # проверка кукисов пользователя
 @router.get("/me", response_model=UserResponse)

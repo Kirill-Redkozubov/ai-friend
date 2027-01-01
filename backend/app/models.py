@@ -1,9 +1,9 @@
-from datetime import datetime, date
-from sqlalchemy import DateTime, String, Text, func, ForeignKey, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import JSONB
+from datetime import date, datetime
 
 from app.database import Base
+from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class Message(Base):
@@ -25,9 +25,7 @@ class Message(Base):
 
 class Memory(Base):
     __tablename__ = "memories"
-    __table_args__ = (
-        UniqueConstraint("user_id", "key", name="uq_memory_user_key"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_memory_user_key"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
@@ -93,6 +91,7 @@ class User(Base):
         DateTime(timezone=True),
         server_default=func.now(),
     )
+
 
 # токен куки пользователя
 class UserSession(Base):

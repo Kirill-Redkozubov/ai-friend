@@ -1,12 +1,11 @@
 import asyncio
 from time import perf_counter
 
-from sqlalchemy import select, func
-
 from app import crud
 from app.database import session_factory
 from app.life_agent import update_life
-from app.models import Event, News, Message, MoodHistory
+from app.models import Event, Message, MoodHistory, News
+from sqlalchemy import func, select
 
 
 async def print_state(session):
@@ -15,9 +14,7 @@ async def print_state(session):
     print(f"Последняя симуляция: {state.last_simulation_at}")
 
     for model in (Event, News, Message, MoodHistory):
-        count = await session.scalar(
-            select(func.count()).select_from(model)
-        )
+        count = await session.scalar(select(func.count()).select_from(model))
 
         print(f"{model.__tablename__}: {count}")
 

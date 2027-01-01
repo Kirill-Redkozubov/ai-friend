@@ -1,12 +1,11 @@
 import asyncio
 
-from sqlalchemy import select, func
-
 from app import crud
 from app.database import session_factory
 from app.models import News
 from app.news import get_news
 from app.schemas import NewsItem
+from sqlalchemy import func, select
 
 
 async def main():
@@ -30,9 +29,7 @@ async def main():
         repeated = await session.scalar(count_query)
         print(f"После повторного сохранения: {repeated}")
 
-        available_news = await crud.get_available_news(
-            session, user_id=1
-        )
+        available_news = await crud.get_available_news(session, user_id=1)
 
         print(f"\nДоступно новостей: {len(available_news)}\n")
 
@@ -45,14 +42,9 @@ async def main():
 
         common_links = {item.link for item in test_news}
 
-        selected = next(
-            item for item in available_news
-            if item.link in common_links
-        )
+        selected = next(item for item in available_news if item.link in common_links)
 
-        news_item = NewsItem.model_validate(
-            selected, from_attributes=True
-        )
+        news_item = NewsItem.model_validate(selected, from_attributes=True)
 
         print(f"Отправляем Кириллу новость: {selected.title}")
 
@@ -67,13 +59,9 @@ async def main():
 
         await session.flush()
 
-        kirill_news = await crud.get_available_news(
-            session, user_id=1
-        )
+        kirill_news = await crud.get_available_news(session, user_id=1)
 
-        test_news = await crud.get_available_news(
-            session, user_id=2
-        )
+        test_news = await crud.get_available_news(session, user_id=2)
 
         print(
             "Новость доступна Кириллу:",

@@ -1,22 +1,23 @@
-from fastapi import Depends, FastAPI, HTTPException, status
 import asyncio
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import crud
 from app.agent import chat, welcome_message
+from app.auth import get_current_user
+from app.auth import router as auth_router
 from app.database import get_session
+from app.life_agent import update_life
 from app.models import User
 from app.schemas import (
+    ChatResponse,
     MessageCreate,
     MessageResponse,
     MoodResponse,
-    ChatResponse,
     Preferences,
 )
-from app.life_agent import update_life
-from app.auth import router as auth_router, get_current_user
+from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
+from sqlalchemy.ext.asyncio import AsyncSession
 
 app = FastAPI(title="AI Friend")
 app.include_router(auth_router)
@@ -78,6 +79,7 @@ async def get_mood(
 
 welcome_lock = asyncio.Lock()
 
+
 # обновление жизни и первое знакомство
 @app.post("/chat/resume", response_model=MessageResponse | None)
 async def resume(
@@ -101,6 +103,7 @@ async def resume(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Не удалось обновить состояние Лизы.",
         ) from error
+
 
 # настройки общения Лизы
 @app.get("/preferences", response_model=Preferences)

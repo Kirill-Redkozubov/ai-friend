@@ -2,9 +2,7 @@ from email.utils import parsedate_to_datetime
 
 import feedparser
 import httpx
-
 from app.schemas import NewsItem
-
 
 RSS_URL = "https://piter.tv/rss/"
 

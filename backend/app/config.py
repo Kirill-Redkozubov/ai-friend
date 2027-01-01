@@ -3,7 +3,6 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
-
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -17,6 +16,8 @@ class Settings(BaseSettings):
     PROXY_API_KEY: str
     MODEL: str
     BASE_URL: str
+
+    COOKIE_SECURE: bool = False
 
     model_config = SettingsConfigDict(
         env_file=(
