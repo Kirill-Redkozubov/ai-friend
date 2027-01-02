@@ -63,6 +63,12 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
 
-      - name: Test SSH connection
+      - name: Deploy to VPS
         run: |
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes root@129.101.109.154 "whoami && hostname && docker ps"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes root@129.101.109.154 << 'EOF'
+            set -e
+            cd /opt/ai-friend
+            docker compose pull frontend backend
+            docker compose up -d
+            docker compose ps
+          EOF
