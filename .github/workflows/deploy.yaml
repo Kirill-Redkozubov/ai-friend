@@ -6,16 +6,15 @@ on:
       - main
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Hello from GitHub
-        run: echo "Hello from GitHub Actions!"
+      - name: Check directory before
+        run: ls -la
 
-      - name: Check system
-        run: |
-          whoami
-          pwd
-          free -h
-          docker --version
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check directory after
+        run: ls -la
