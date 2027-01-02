@@ -10,11 +10,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check directory before
-        run: ls -la
-
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Check directory after
-        run: ls -la
+      - name: Build backend
+        run: docker build -t ai-friend-backend ./backend
+
+      - name: Build frontend
+        run: docker build -t ai-friend-frontend ./frontend
+
+      - name: Show images
+        run: docker images
