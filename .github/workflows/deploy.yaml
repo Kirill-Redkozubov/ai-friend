@@ -9,15 +9,41 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      BACKEND_IMAGE: ghcr.io/kirill-redkozubov/ai-friend-backend
+      FRONTEND_IMAGE: ghcr.io/kirill-redkozubov/ai-friend-frontend
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build backend
-        run: docker build -t ai-friend-backend ./backend
+        run: |
+          docker build \
+            -t $BACKEND_IMAGE:latest \
+            -t $BACKEND_IMAGE:${{ github.sha }} \
+            ./backend
 
       - name: Build frontend
-        run: docker build -t ai-friend-frontend ./frontend
+        run: |
+          docker build \
+            -t $FRONTEND_IMAGE:latest \
+            -t $FRONTEND_IMAGE:${{ github.sha }} \
+            ./frontend
 
-      - name: Show images
-        run: docker images
+      - name: Push backend
+        run: docker push --all-tags $BACKEND_IMAGE
+
+      - name: Push frontend
+        run: docker push --all-tags $FRONTEND_IMAGE
