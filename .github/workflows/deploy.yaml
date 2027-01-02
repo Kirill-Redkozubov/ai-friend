@@ -72,3 +72,13 @@ jobs:
             docker compose up -d
             docker compose ps
           EOF
+
+      - name: Health check
+        run: |
+          curl -fsS \
+            --retry 5 \
+            --retry-delay 3 \
+            --retry-all-errors \
+            --max-time 10 \
+            https://privetliza.ru/api/health |
+          jq -e '.status == "ok"'
