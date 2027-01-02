@@ -1,0 +1,21 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hello from GitHub
+        run: echo "Hello from GitHub Actions!"
+
+      - name: Check system
+        run: |
+          whoami
+          pwd
+          free -h
+          docker --version
